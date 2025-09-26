@@ -1,0 +1,1334 @@
+  <!DOCTYPE html>
+<html lang="es" dir="ltr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TerraMemoria v3 – Memoria Territorial Colaborativa</title>
+    <meta name="description" content="Plataforma colaborativa offline-first para documentar la memoria territorial de comunidades. Respetuosa con políticas OSM y accesible." />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Merriweather:wght@300;400;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css" />
+    <style>
+        :root {
+            --primary: #2d5a27;
+            --primary-dark: #1e3d1b;
+            --secondary: #8c6d3f;
+            --tertiary: #6b542f;
+            --accent: #e67e22;
+            --danger: #dc3545;
+            --warning: #ffc107;
+            --success: #28a745;
+            --info: #17a2b8;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --community: #5BCEFA;
+            --collaboration: #9B59B6;
+            --border-radius: 8px;
+            --box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --transition: all 0.3s ease;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            line-height: 1.6;
+            color: var(--dark);
+            background-color: var(--light);
+            overflow-x: hidden;
+        }
+        h1, h2, h3, h4, h5, h6 {
+            font-family: 'Merriweather', serif;
+            font-weight: 700;
+            line-height: 1.3;
+            margin-bottom: 1rem;
+        }
+        .container { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            border: 2px solid transparent;
+            border-radius: var(--border-radius);
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 1rem;
+            text-align: center;
+        }
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        .btn-primary:hover, .btn-primary:focus {
+            background-color: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: var(--box-shadow);
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+        .btn-community {
+            background: linear-gradient(135deg, var(--community), var(--secondary));
+            color: white;
+            border: 2px solid var(--community);
+        }
+        .btn-community:hover, .btn-community:focus {
+            transform: translateY(-2px);
+            box-shadow: var(--box-shadow);
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+        .header {
+            background-color: white;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        .header-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .logo-img {
+            width: 40px;
+            height: 40px;
+            object-fit: contain;
+        }
+        .logo h1 {
+            font-size: 1.5rem;
+            color: var(--primary);
+            margin: 0;
+        }
+        .nav-links {
+            display: flex;
+            gap: 20px;
+        }
+        .nav-links a {
+            text-decoration: none;
+            color: var(--dark);
+            font-weight: 500;
+            transition: var(--transition);
+        }
+        .nav-links a:hover, .nav-links a:focus {
+            color: var(--primary);
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+        .hero {
+            background: linear-gradient(135deg, rgba(45, 90, 39, 0.9) 0%, rgba(91, 206, 250, 0.6) 100%), url('https://images.unsplash.com/photo-1469854523086-f131448834b9?q=80&w=2670&auto=format&fit=crop') center/cover no-repeat;
+            color: white;
+            padding: 100px 0;
+            text-align: center;
+        }
+        .hero-text {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .hero h2 {
+            font-size: 2.8rem;
+            margin-bottom: 1.5rem;
+            color: white;
+        }
+        .hero p {
+            font-size: 1.3rem;
+            margin-bottom: 2rem;
+            opacity: 0.9;
+        }
+        .subtitle {
+            text-align: center;
+            max-width: 800px;
+            margin: 0 auto 20px;
+            color: var(--dark);
+            font-size: 1.1rem;
+        }
+        #map-container {
+            position: relative;
+            height: 80vh;
+            width: 100%;
+            margin: 40px 0;
+        }
+        #map {
+            height: 100%;
+            width: 100%;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+        }
+        .panel {
+            position: absolute;
+            top: 20px;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            max-width: 380px;
+            backdrop-filter: blur(10px);
+            max-height: 80vh;
+            overflow-y: auto;
+            transition: transform 0.3s ease-in-out, opacity 0.3s ease-in-out;
+        }
+        .panel.hidden {
+            transform: translateX(-120%);
+            opacity: 0;
+            pointer-events: none;
+        }
+        .filters-panel { left: 20px; }
+        .registry-panel, .community-panel { right: 20px; }
+        .community-panel { top: 100px; }
+        .panel-close-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--dark);
+            opacity: 0.6;
+        }
+        .panel-close-btn:hover, .panel-close-btn:focus {
+            opacity: 1;
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: var(--dark);
+        }
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: var(--border-radius);
+            font-size: 0.9rem;
+        }
+        .media-section {
+            margin: 15px 0;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: var(--border-radius);
+            border: 2px dashed #ddd;
+        }
+        .media-controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .media-btn {
+            padding: 8px 12px;
+            font-size: 0.8rem;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            transition: var(--transition);
+            border: 1px solid #ddd;
+            background: white;
+        }
+        .media-btn:hover, .media-btn:focus {
+            background-color: var(--community);
+            color: white;
+            border-color: var(--community);
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+        .media-preview {
+            margin-top: 10px;
+            max-height: 200px;
+            overflow: auto;
+        }
+        .media-item {
+            margin: 5px 0;
+            padding: 8px;
+            background: white;
+            border-radius: var(--border-radius);
+            border: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .media-item .media-info {
+            flex: 1;
+            font-size: 0.8rem;
+        }
+        .media-item .media-remove {
+            background: var(--danger);
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        .media-item .media-remove:hover, .media-item .media-remove:focus {
+            background: #c82333;
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+        .categories-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .category-btn {
+            padding: 12px;
+            text-align: center;
+            border-radius: var(--border-radius);
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            border: 2px solid transparent;
+            font-size: 0.85rem;
+            color: white;
+        }
+        .category-btn:hover, .category-btn:focus {
+            transform: translateY(-2px);
+            box-shadow: var(--box-shadow);
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+        .cat-cotidiano { background: linear-gradient(135deg, #2d5a27, #1e3d1b); }
+        .cat-recursos { background: linear-gradient(135deg, #28a745, #218838); }
+        .cat-eventos { background: linear-gradient(135deg, #dc3545, #c82333); }
+        .cat-saberes { background: linear-gradient(135deg, #8c6d3f, #6b542f); }
+        .cat-necesidades { background: linear-gradient(135deg, #ffc107, #e0a800); color: var(--dark); }
+        .cat-emergencia { background: linear-gradient(135deg, #fd7e14, #e0710c); }
+        .cat-ambiental { background: linear-gradient(135deg, #17a2b8, #138496); }
+        .cat-cultura { background: linear-gradient(135deg, #6f42c1, #5a32a3); }
+        .cat-educacion { background: linear-gradient(135deg, #FF6B35, #e67e22); }
+        .cat-historico { background: linear-gradient(135deg, #9B59B6, #8E44AD); }
+        .action-buttons {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .action-btn {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: var(--box-shadow);
+            transition: var(--transition);
+            border: 3px solid white;
+        }
+        .action-btn:hover, .action-btn:focus {
+            transform: scale(1.1);
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+        .btn-registry-action {
+            background: linear-gradient(135deg, var(--collaboration), var(--community));
+            color: white;
+            border: 3px solid var(--collaboration);
+        }
+        .btn-community-action {
+            background: linear-gradient(135deg, var(--community), var(--secondary));
+            color: white;
+            border: 3px solid var(--community);
+        }
+        .btn-location {
+            background: white;
+            color: var(--primary);
+            border: 3px solid var(--primary);
+        }
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--primary);
+            color: white;
+            padding: 15px 20px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: transform 0.3s, opacity 0.3s;
+        }
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        .toast-success { background: var(--success); }
+        .toast-error { background: var(--danger); }
+        .toast-info { background: var(--info); }
+        .sync-status {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--warning);
+            color: var(--dark);
+            padding: 8px 16px;
+            border-radius: var(--border-radius);
+            font-weight: 600;
+            z-index: 1000;
+            display: none;
+        }
+        .sync-status.show { display: block; }
+        @media (max-width: 768px) {
+            .nav-links { display: none; }
+            .panel { top: 10px; left: 10px; right: 10px; max-width: none; padding: 15px; max-height: 60vh; }
+            .community-panel { top: 90px; }
+            .action-buttons { bottom: 15px; gap: 10px; }
+            .action-btn { width: 50px; height: 50px; font-size: 1rem; }
+            #map-container { height: 70vh; }
+        }
+    </style>
+</head>
+<body>
+    <div class="sync-status" id="syncStatus">🔄 Operaciones pendientes (offline)</div>
+    <div class="toast" id="toast"></div>
+    <header class="header" role="banner">
+        <div class="container header-container">
+            <div class="logo">
+                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
+                    <circle cx="20" cy="20" r="18" fill="none" stroke="#2d5a27" stroke-width="2"/>
+                    <path d="M10 30c0 0 0 0 0 0z" fill="#2d5a27"/>
+                    <path d="M15 25c0 0 0 0 0 0z" fill="#2d5a27"/>
+                    <path d="M20 30c0 1 0 1 0 1z" fill="#6f42c1"/>
+                    <path d="M25 25c0 0 0 0 0 0z" fill="#28a745"/>
+                    <path d="M30 30c0 0 0 0 0 0z" fill="#2d5a27"/>
+                </svg>
+                <h1>TerraMemoria v3</h1>
+            </div>
+            <nav class="nav-links" role="navigation">
+                <a href="#mapa" aria-label="Ir al mapa colaborativo">Mapa</a>
+                <a href="#comunidades" aria-label="Gestionar comunidades">Comunidades</a>
+                <a href="#documentacion" aria-label="Guía de uso">Cómo Usar</a>
+                <a href="#acerca" aria-label="Acerca del proyecto">Acerca de</a>
+            </nav>
+        </div>
+    </header>
+
+    <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-text">
+            <h2 id="hero-title">Memoria Territorial Colaborativa</h2>
+            <p>Documenta, comparte y construye la memoria de tu territorio junto a tu comunidad. Cada registro es una pieza de nuestra historia colectiva.</p>
+            <a href="#mapa" class="btn btn-community">Comenzar a Documentar</a>
+        </div>
+    </section>
+
+    <section id="mapa" class="section section--light">
+        <div class="container">
+            <h2>Mapa Colaborativo del Territorio</h2>
+            <p class="subtitle">Cada punto representa un registro colaborativo de la comunidad. Haz clic para ver detalles y contribuir.</p>
+            <div id="map-container">
+                <div id="map" aria-label="Mapa interactivo del territorio"></div>
+                
+                <div class="panel filters-panel hidden" id="filtersPanel" role="dialog" aria-labelledby="filtersPanelTitle">
+                    <h3 id="filtersPanelTitle">Filtros y Opciones
+                        <button class="panel-close-btn" id="filtersPanelClose" aria-label="Cerrar panel de filtros">×</button>
+                    </h3>
+                    <div class="filter-group">
+                        <label for="filterCategory">Categoría</label>
+                        <select id="filterCategory">
+                            <option value="">Todas</option>
+                            <option value="cotidiano">Vida Cotidiana</option>
+                            <option value="recursos">Recursos Naturales</option>
+                            <option value="eventos">Eventos Comunitarios</option>
+                            <option value="saberes">Saberes Ancestrales</option>
+                            <option value="necesidades">Necesidades Humanas</option>
+                            <option value="emergencia">Emergencias y Crisis</option>
+                            <option value="ambiental">Procesos Ambientales</option>
+                            <option value="cultura">Expresiones Culturales</option>
+                            <option value="educacion">Procesos Educativos</option>
+                            <option value="historico">Memoria Histórica</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="filterSubtype">Tipo Específico</label>
+                        <select id="filterSubtype">
+                            <option value="">Todos</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="filterContext">Tipo de Comunidad</label>
+                        <select id="filterContext">
+                            <option value="">Todas</option>
+                            <option value="indigena">Comunidad Indígena</option>
+                            <option value="afro">Comunidad Afrodescendiente</option>
+                            <option value="campesina">Comunidad Campesina</option>
+                            <option value="urbana">Comunidad Urbana</option>
+                            <option value="migrante">Comunidad Migrante</option>
+                            <option value="remoto">Comunidad Remota</option>
+                            <option value="colectivo">Colectivo Social</option>
+                            <option value="otros">Otros</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="filterDateFrom">Desde</label>
+                        <input type="date" id="filterDateFrom">
+                    </div>
+                    <div class="filter-group">
+                        <label for="filterDateTo">Hasta</label>
+                        <input type="date" id="filterDateTo">
+                    </div>
+                    <div class="filter-actions">
+                        <button class="btn btn-primary" id="applyFilters">Aplicar</button>
+                        <button class="btn" id="clearFilters">Limpiar</button>
+                    </div>
+                </div>
+                
+                <div class="panel registry-panel hidden" id="registryPanel" role="dialog" aria-labelledby="registryPanelTitle">
+                    <h3 id="registryPanelTitle">Documentar para la Comunidad
+                        <button class="panel-close-btn" id="registryPanelClose" aria-label="Cerrar panel de registro">×</button>
+                    </h3>
+                    <div class="categories-grid active">
+                        <div class="category-btn cat-cotidiano" data-category="cotidiano" role="button" tabindex="0">🌅 Vida Cotidiana</div>
+                        <div class="category-btn cat-recursos" data-category="recursos" role="button" tabindex="0">🌱 Recursos Naturales</div>
+                        <div class="category-btn cat-eventos" data-category="eventos" role="button" tabindex="0">🎭 Eventos Comunitarios</div>
+                        <div class="category-btn cat-saberes" data-category="saberes" role="button" tabindex="0">📚 Saberes Ancestrales</div>
+                        <div class="category-btn cat-necesidades" data-category="necesidades" role="button" tabindex="0">🆘 Necesidades Humanas</div>
+                        <div class="category-btn cat-emergencia" data-category="emergencia" role="button" tabindex="0">🚨 Emergencias y Crisis</div>
+                        <div class="category-btn cat-ambiental" data-category="ambiental" role="button" tabindex="0">🌍 Procesos Ambientales</div>
+                        <div class="category-btn cat-cultura" data-category="cultura" role="button" tabindex="0">🎨 Expresiones Culturales</div>
+                        <div class="category-btn cat-educacion" data-category="educacion" role="button" tabindex="0">👨‍🏫 Procesos Educativos</div>
+                        <div class="category-btn cat-historico" data-category="historico" role="button" tabindex="0">📜 Memoria Histórica</div>
+                    </div>
+                    <form id="registryForm" class="registry-form" aria-labelledby="registryFormTitle">
+                        <h4 id="registryFormTitle">Completa el registro</h4>
+                        <div class="form-group">
+                            <label for="registryTitle">Título del Registro *</label>
+                            <input type="text" id="registryTitle" required placeholder="Ej: Mercado comunitario semanal">
+                        </div>
+                        <div class="form-group">
+                            <label for="registryDescription">Descripción Exhaustiva *</label>
+                            <textarea id="registryDescription" required placeholder="Describe todo lo que sucede..." rows="4"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="registryContext">Tipo de Comunidad *</label>
+                            <select id="registryContext" required>
+                                <option value="">Selecciona tu tipo de comunidad...</option>
+                                <option value="indigena">Comunidad Indígena</option>
+                                <option value="afro">Comunidad Afrodescendiente</option>
+                                <option value="campesina">Comunidad Campesina</option>
+                                <option value="urbana">Comunidad Urbana</option>
+                                <option value="migrante">Comunidad Migrante</option>
+                                <option value="remoto">Comunidad Remota</option>
+                                <option value="colectivo">Colectivo Social</option>
+                                <option value="otros">Otros</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="registrySubtype">Tipo Específico de Registro *</label>
+                            <select id="registrySubtype" required>
+                                <option value="">Selecciona un tipo específico...</option>
+                            </select>
+                        </div>
+                        <div class="media-section">
+                            <h4>Adjuntar Medios (Opcional)</h4>
+                            <div class="media-controls">
+                                <button type="button" class="media-btn" id="addPhoto">📸 Foto</button>
+                                <button type="button" class="media-btn" id="addAudio">🎤 Audio</button>
+                                <button type="button" class="media-btn" id="addVideo">🎥 Video</button>
+                                <button type="button" class="media-btn" id="addDocument">📄 Documento</button>
+                            </div>
+                            <div class="media-preview" id="mediaPreview"></div>
+                            <input type="file" id="mediaFile" accept="image/*,audio/*,video/*,.pdf,.doc,.docx,.txt" style="display: none;">
+                        </div>
+                        <div class="form-group">
+                            <label for="registryDateTime">Fecha y Hora del Registro</label>
+                            <input type="datetime-local" id="registryDateTime" value="">
+                        </div>
+                        <input type="hidden" id="registryLat">
+                        <input type="hidden" id="registryLng">
+                        <input type="hidden" id="registryCategory">
+                        <input type="hidden" id="registryCommunity">
+                        <button type="submit" class="btn btn-community" id="submitRegistryBtn" style="width: 100%;" disabled>
+                            📤 Registrar para la Comunidad
+                        </button>
+                        <button type="button" id="cancelRegistry" class="btn" style="width: 100%; margin-top: 10px;">
+                            Cancelar
+                        </button>
+                    </form>
+                </div>
+                
+                <div class="panel community-panel hidden" id="communityPanel" role="dialog" aria-labelledby="communityPanelTitle">
+                    <h3 id="communityPanelTitle">Comunidades Activas
+                        <button class="panel-close-btn" id="communityPanelClose" aria-label="Cerrar panel de comunidades">×</button>
+                    </h3>
+                    <div class="community-list" id="communityList"></div>
+                    <button class="btn btn-community" id="createCommunityBtn" style="width: 100%; margin-top: 15px;" aria-label="Crear nueva comunidad">+ Crear Nueva Comunidad</button>
+                </div>
+
+                <div class="action-buttons" role="toolbar" aria-label="Acciones rápidas">
+                    <div class="action-btn btn-registry-action" id="showRegistryBtn" title="Nuevo registro" aria-label="Nuevo registro">✏️</div>
+                    <div class="action-btn btn-community-action" id="showCommunityBtn" title="Comunidades" aria-label="Gestionar comunidades">👥</div>
+                    <div class="action-btn btn-location" id="locationBtn" title="Mi ubicación" aria-label="Centrar en mi ubicación">📍</div>
+                    <div class="action-btn btn-primary" id="showFiltersBtn" title="Filtros" aria-label="Mostrar filtros">🔍</div>
+                    <div class="action-btn btn-primary" id="exportBtn" title="Exportar" aria-label="Exportar datos">⬇️</div>
+                    <div class="action-btn btn-primary" id="importBtn" title="Importar" aria-label="Importar datos">⬆️</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="footer" style="background-color: var(--primary); color: white; padding: 40px 0; text-align: center;" role="contentinfo">
+        <svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 64 64" style="width: 60px; height: 60px; margin-bottom: 20px;">
+            <circle cx="32" cy="32" r="29" fill="none" stroke="#2d5a27" stroke-width="2"/>
+            <path d="M16 40c0 0 0 0 0 0z" fill="#2d5a27"/>
+            <path d="M16 25c0 0 0 0 0 0z" fill="#2d5a27"/>
+            <path d="M32 40c0 0 0 0 0 0z" fill="#6f42c1"/>
+            <path d="M32 25c0 0 0 0 0 0z" fill="#28a745"/>
+            <path d="M48 40c0 0 0 0 0 0z" fill="#2d5a27"/>
+        </svg>
+        <p>© 2025 TerraMemoria — <span>Memoria Territorial Colaborativa. Documentamos Juntos.</span></p>
+        <p style="font-size: 0.9rem; margin-top: 20px; opacity: 0.8;">
+            Plataforma libre y abierta para la documentación colaborativa de territorios y comunidades.
+        </p>
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
+    <script>
+        // === CONFIGURACIÓN ===
+        const categoriesConfig = {
+            'cotidiano': { color: '#2d5a27', icon: '🌅', subtypes: { 'cotidiano_mercado': 'Mercado comunitario', 'cotidiano_reunion': 'Reunión vecinal', 'cotidiano_trabajo': 'Trabajo colectivo', 'cotidiano_fiesta': 'Fiesta familiar', 'cotidiano_cuidado': 'Cuidados comunitarios', 'cotidiano_movilidad': 'Desplazamientos cotidianos' } },
+            'recursos': { color: '#28a745', icon: '🌱', subtypes: { 'recursos_agua': 'Fuentes de agua', 'recursos_plantas': 'Plantas medicinales', 'recursos_animales': 'Fauna local', 'recursos_minerales': 'Recursos minerales', 'recursos_bosques': 'Bosques y selvas', 'recursos_ciclos': 'Ciclos naturales' } },
+            'eventos': { color: '#dc3545', icon: '🎭', subtypes: { 'eventos_ceremonia': 'Ceremonias colectivas', 'eventos_asamblea': 'Asambleas comunitarias', 'eventos_celebracion': 'Celebraciones colectivas', 'eventos_conflicto': 'Conflictos comunitarios', 'eventos_resolucion': 'Resolución de conflictos', 'eventos_decision': 'Decisiones colectivas' } },
+            'saberes': { color: '#8c6d3f', icon: '📚', subtypes: { 'saberes_tradicional': 'Conocimiento tradicional', 'saberes_tecnica': 'Técnicas ancestrales', 'saberes_receta': 'Recetas tradicionales', 'saberes_historia': 'Historias y mitos', 'saberes_lengua': 'Lenguas originarias', 'saberes_espiritual': 'Prácticas espirituales' } },
+            'necesidades': { color: '#ffc107', icon: '🆘', subtypes: { 'necesidades_agua': 'Falta de agua potable', 'necesidades_salud': 'Falta de salud comunitaria', 'necesidades_alimentacion': 'Inseguridad alimentaria', 'necesidades_educacion': 'Falta de educación', 'necesidades_vivienda': 'Vivienda inadecuada', 'necesidades_comunicacion': 'Falta de comunicación' } },
+            'emergencia': { color: '#fd7e14', icon: '🚨', subtypes: { 'emergencia_natural': 'Desastre natural', 'emergencia_violencia': 'Violencia comunitaria', 'emergencia_persecucion': 'Persecución colectiva', 'emergencia_desplazamiento': 'Desplazamiento forzado', 'emergencia_amenaza': 'Amenazas colectivas', 'emergencia_peligro': 'Peligro inminente' } },
+            'ambiental': { color: '#17a2b8', icon: '🌍', subtypes: { 'ambiental_clima': 'Cambio climático', 'ambiental_contaminacion': 'Contaminación territorial', 'ambiental_deforestacion': 'Deforestación', 'ambiental_biodiversidad': 'Biodiversidad local', 'ambiental_ciclos': 'Ciclos ecológicos', 'ambiental_transformacion': 'Transformaciones territoriales' } },
+            'cultura': { color: '#6f42c1', icon: '🎨', subtypes: { 'cultura_arte': 'Arte comunitario', 'cultura_musica': 'Música y danza', 'cultura_literatura': 'Literatura oral', 'cultura_artesania': 'Artesanías tradicionales', 'cultura_gastronomia': 'Gastronomía ancestral', 'cultura_innovacion': 'Innovaciones culturales' } },
+            'educacion': { color: '#FF6B35', icon: '👨‍🏫', subtypes: { 'educacion_aprendizaje': 'Aprendizaje comunitario', 'educacion_transmision': 'Transmisión de saberes', 'educacion_formacion': 'Formación colectiva', 'educacion_taller': 'Talleres comunitarios', 'educacion_escuela': 'Escuelas populares', 'educacion_intercambio': 'Intercambio de conocimientos' } },
+            'historico': { color: '#9B59B6', icon: '📜', subtypes: { 'historico_lucha': 'Luchas históricas', 'historico_resistencia': 'Resistencias colectivas', 'historico_conquista': 'Conquistas comunitarias', 'historico_transformacion': 'Transformaciones históricas', 'historico_hito': 'Hitos comunitarios', 'historico_legado': 'Legados ancestrales' } }
+        };
+        const contextLabels = { 'indigena': 'Comunidad Indígena', 'afro': 'Comunidad Afrodescendiente', 'campesina': 'Comunidad Campesina', 'urbana': 'Comunidad Urbana', 'migrante': 'Comunidad Migrante', 'remoto': 'Comunidad Remota', 'colectivo': 'Colectivo Social', 'otros': 'Otros' };
+        const contextColors = { 'indigena': '#2d5a27', 'afro': '#6f42c1', 'campesina': '#28a745', 'urbana': '#17a2b8', 'migrante': '#fd7e14', 'remoto': '#8c6d3f', 'colectivo': '#9B59B6', 'otros': '#6c757d' };
+
+        // === VARIABLES GLOBALES ===
+        let map = null;
+        let userMarker = null;
+        let currentLocation = null;
+        let isRegistering = false;
+        let selectedCategory = null;
+        let attachedMedia = [];
+        let allMarkers = L.markerClusterGroup();
+        let db = null;
+        let activeCommunity = 'todas';
+        let pendingOperations = [];
+        let tileCache = new Map();
+        let tileCount = 0;
+        const MAX_TILES_PER_HOUR = 1000;
+        const TILE_CACHE_SIZE = 200;
+
+        // === FUNCIONES DE UTILIDAD ===
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast';
+            toast.classList.add(`toast-${type}`);
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+        function showSyncStatus() {
+            document.getElementById('syncStatus').classList.add('show');
+        }
+        function hideSyncStatus() {
+            document.getElementById('syncStatus').classList.remove('show');
+        }
+
+        // === OPTIMIZACIÓN DE MOSAICOS ===
+        class OSMCompliantTileLayer extends L.TileLayer {
+            createTile(coords, done) {
+                const key = `${coords.z}-${coords.x}-${coords.y}`;
+                if (tileCache.has(key)) {
+                    const cached = tileCache.get(key);
+                    done(null, cached);
+                    return cached;
+                }
+                if (tileCount >= MAX_TILES_PER_HOUR) {
+                    console.warn('Límite de tiles OSM alcanzado. Usando caché.');
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 256;
+                    canvas.height = 256;
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = '#f0f0f0';
+                    ctx.fillRect(0, 0, 256, 256);
+                    ctx.fillStyle = '#999';
+                    ctx.font = '14px Arial';
+                    ctx.fillText('Límite OSM', 10, 20);
+                    done(null, canvas);
+                    return canvas;
+                }
+                const tile = L.TileLayer.prototype.createTile.call(this, coords, done);
+                tileCache.set(key, tile);
+                if (tileCache.size > TILE_CACHE_SIZE) {
+                    const firstKey = tileCache.keys().next().value;
+                    tileCache.delete(firstKey);
+                }
+                tileCount++;
+                setTimeout(() => tileCount = Math.max(0, tileCount - 1), 3600000);
+                return tile;
+            }
+        }
+
+        // === COMPRESIÓN DE IMÁGENES ===
+        function compressImage(file, maxWidth = 800, quality = 0.7) {
+            return new Promise((resolve) => {
+                if (!file.type.startsWith('image/')) return resolve(file);
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                const img = new Image();
+                img.onload = () => {
+                    let { width, height } = img;
+                    if (width > maxWidth) {
+                        height = (height * maxWidth) / width;
+                        width = maxWidth;
+                    }
+                    canvas.width = width;
+                    canvas.height = height;
+                    ctx.drawImage(img, 0, 0, width, height);
+                    canvas.toBlob(resolve, 'image/jpeg', quality);
+                };
+                img.src = URL.createObjectURL(file);
+            });
+        }
+
+        // === BASE DE DATOS ===
+        async function initDb() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open('TerraMemoriaDB_v3', 2);
+                request.onupgradeneeded = event => {
+                    const db = event.target.result;
+                    if (!db.objectStoreNames.contains('registries')) {
+                        const regStore = db.createObjectStore('registries', { keyPath: 'id' });
+                        regStore.createIndex('community', 'community', { unique: false });
+                    }
+                    if (!db.objectStoreNames.contains('communities')) {
+                        const comStore = db.createObjectStore('communities', { keyPath: 'id' });
+                    }
+                    if (!db.objectStoreNames.contains('pending')) {
+                        const pendStore = db.createObjectStore('pending', { keyPath: 'id' });
+                    }
+                };
+                request.onsuccess = event => {
+                    db = event.target.result;
+                    resolve();
+                };
+                request.onerror = event => reject(event.target.error);
+            });
+        }
+
+        // === COMUNIDADES DINÁMICAS ===
+        async function loadCommunities() {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(['communities'], 'readonly');
+                const store = tx.objectStore('communities');
+                const req = store.getAll();
+                req.onsuccess = () => {
+                    const communities = req.result;
+                    renderCommunities(communities);
+                    resolve(communities);
+                };
+                req.onerror = reject;
+            });
+        }
+
+        function renderCommunities(communities) {
+            const list = document.getElementById('communityList');
+            let html = `<div class="community-item ${activeCommunity === 'todas' ? 'active' : ''}" data-community="todas" role="button" tabindex="0">
+                            <div class="community-name">Todas las Comunidades</div>
+                            <div class="community-members">Mostrando todos los registros</div>
+                        </div>`;
+            communities.forEach(com => {
+                html += `<div class="community-item ${activeCommunity === com.id ? 'active' : ''}" data-community="${com.id}" role="button" tabindex="0">
+                           <div class="community-name">${com.name}</div>
+                           <div class="community-members">${com.members || 0} miembros</div>
+                         </div>`;
+            });
+            list.innerHTML = html;
+            list.querySelectorAll('.community-item').forEach(item => {
+                item.addEventListener('click', handleCommunitySelect);
+                item.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') handleCommunitySelect.call(item, e); });
+            });
+        }
+
+        function handleCommunitySelect(e) {
+            e.preventDefault();
+            document.querySelectorAll('.community-item').forEach(i => i.classList.remove('active'));
+            this.classList.add('active');
+            activeCommunity = this.getAttribute('data-community');
+            showToast(`Comunidad activa: ${this.querySelector('.community-name').textContent}`, 'success');
+            applyFilters();
+        }
+
+        async function createCommunity(name) {
+            const community = { id: Date.now().toString(), name, members: 1, createdAt: new Date().toISOString() };
+            const tx = db.transaction(['communities'], 'readwrite');
+            const store = tx.objectStore('communities');
+            await new Promise((res, rej) => {
+                const req = store.add(community);
+                req.onsuccess = res;
+                req.onerror = rej;
+            });
+            return community;
+        }
+
+        // === MAPA OPTIMIZADO ===
+        function initMap() {
+            const defaultCenter = [0, 0];
+            const defaultZoom = 2;
+            map = L.map('map').setView(defaultCenter, defaultZoom);
+            
+            const osmLayer = new OSMCompliantTileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+                maxZoom: 19
+            });
+            
+            const esriSatellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community',
+                maxZoom: 19
+            });
+            
+            const openTopo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+                attribution: 'Map data: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, <a href="http://viewfinderpanoramas.org">SRTM</a> | Map style: &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC-BY-SA</a>)',
+                maxZoom: 17
+            });
+
+            const stamenToner = L.tileLayer('https://stamen-tiles-{s}.a.ssl.fastly.net/toner/{z}/{x}/{y}.png', {
+                attribution: 'Map tiles by <a href="http://stamen.com">Stamen Design</a>, under <a href="http://creativecommons.org/licenses/by/3.0">CC BY 3.0</a>. Data by <a href="http://openstreetmap.org">OpenStreetMap</a>, under <a href="http://www.openstreetmap.org/copyright">ODbL</a>.',
+                maxZoom: 20
+            });
+            
+            const baseLayers = {
+                "Mapa Estándar (OSM)": osmLayer,
+                "Satélite (Esri)": esriSatellite,
+                "Topográfico (OTM)": openTopo,
+                "Monocromo (Stamen)": stamenToner
+            };
+            
+            baseLayers["Mapa Estándar (OSM)"].addTo(map);
+            L.control.layers(baseLayers).addTo(map);
+            map.addLayer(allMarkers);
+            map.on('click', onMapClick);
+            getCurrentLocation();
+        }
+
+        function onMapClick(e) {
+            if (isRegistering) {
+                const lat = e.latlng.lat;
+                const lng = e.latlng.lng;
+                if (Math.abs(lat) < 60 && Math.abs(lng) < 180) {
+                    document.getElementById('registryLat').value = lat.toFixed(6);
+                    document.getElementById('registryLng').value = lng.toFixed(6);
+                    showRegistryForm();
+                    document.getElementById('submitRegistryBtn').disabled = false;
+                } else {
+                    alert('⚠️ Ubicación fuera de zonas habitables. ¿Estás seguro de registrar aquí?');
+                    document.getElementById('registryLat').value = lat.toFixed(6);
+                    document.getElementById('registryLng').value = lng.toFixed(6);
+                    showRegistryForm();
+                    document.getElementById('submitRegistryBtn').disabled = false;
+                }
+            }
+        }
+
+        function getCurrentLocation() {
+            if (!navigator.geolocation) return;
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    currentLocation = [lat, lng];
+                    map.setView([lat, lng], 14);
+                    showUserMarker(lat, lng);
+                },
+                function(error) {
+                    console.warn('Ubicación no disponible:', error);
+                },
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        }
+
+        function showUserMarker(lat, lng) {
+            if (userMarker) map.removeLayer(userMarker);
+            const userIcon = L.divIcon({
+                className: 'user-marker',
+                html: '<div style="background: linear-gradient(135deg, #2d5a27, #e67e22); width: 20px; height: 20px; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 10px rgba(45, 90, 39, 0.5);"></div>',
+                iconSize: [26, 26],
+                iconAnchor: [13, 13]
+            });
+            userMarker = L.marker([lat, lng], { icon: userIcon }).addTo(map);
+        }
+
+        function setupPanelControls() {
+            document.getElementById('showFiltersBtn').addEventListener('click', () => {
+                document.getElementById('filtersPanel').classList.toggle('hidden');
+                document.getElementById('registryPanel').classList.add('hidden');
+                document.getElementById('communityPanel').classList.add('hidden');
+            });
+            document.getElementById('showRegistryBtn').addEventListener('click', () => {
+                document.getElementById('filtersPanel').classList.add('hidden');
+                document.getElementById('communityPanel').classList.add('hidden');
+                document.getElementById('registryPanel').classList.remove('hidden');
+                document.querySelector('.categories-grid').classList.remove('hidden');
+                document.getElementById('registryForm').classList.add('hidden');
+                isRegistering = true;
+            });
+            document.getElementById('showCommunityBtn').addEventListener('click', () => {
+                document.getElementById('communityPanel').classList.toggle('hidden');
+                document.getElementById('filtersPanel').classList.add('hidden');
+                document.getElementById('registryPanel').classList.add('hidden');
+            });
+            document.getElementById('cancelRegistry').addEventListener('click', hideRegistryForm);
+            document.getElementById('registryPanelClose').addEventListener('click', () => document.getElementById('registryPanel').classList.add('hidden'));
+            document.getElementById('filtersPanelClose').addEventListener('click', () => document.getElementById('filtersPanel').classList.add('hidden'));
+            document.getElementById('communityPanelClose').addEventListener('click', () => document.getElementById('communityPanel').classList.add('hidden'));
+        }
+
+        function showRegistryForm() {
+            document.querySelector('.categories-grid').classList.add('hidden');
+            document.getElementById('registryForm').classList.remove('hidden');
+            isRegistering = false;
+        }
+
+        function hideRegistryForm() {
+            document.querySelector('.categories-grid').classList.remove('hidden');
+            document.getElementById('registryForm').classList.add('hidden');
+            document.getElementById('registryForm').reset();
+            attachedMedia = [];
+            updateMediaPreview();
+            isRegistering = false;
+            selectedCategory = null;
+            document.getElementById('submitRegistryBtn').disabled = true;
+        }
+
+        function populateSubtypes(category, targetSelectId) {
+            const select = document.getElementById(targetSelectId);
+            select.innerHTML = '<option value="">Selecciona...</option>';
+            if (category && categoriesConfig[category] && categoriesConfig[category].subtypes) {
+                Object.entries(categoriesConfig[category].subtypes).forEach(([value, text]) => {
+                    const option = document.createElement('option');
+                    option.value = value;
+                    option.textContent = text;
+                    select.appendChild(option);
+                });
+            }
+        }
+
+        function setupMediaHandlers() {
+            document.getElementById('addPhoto').addEventListener('click', () => document.getElementById('mediaFile').click());
+            ['addAudio','addVideo','addDocument'].forEach(id => {
+                document.getElementById(id).addEventListener('click', () => document.getElementById('mediaFile').click());
+            });
+            document.getElementById('mediaFile').addEventListener('change', async e => {
+                if (e.target.files.length > 0) {
+                    const file = e.target.files[0];
+                    if (file.size > 5 * 1024 * 1024) {
+                        showToast('Archivo muy grande (máx 5MB)', 'error');
+                        return;
+                    }
+                    const compressedFile = await compressImage(file);
+                    addMediaFile(compressedFile);
+                }
+            });
+        }
+
+        function addMediaFile(file) {
+            if (attachedMedia.length >= 10) return showToast('Máximo 10 archivos por registro.', 'error');
+            const reader = new FileReader();
+            reader.onload = e => {
+                const mediaItem = {
+                    id: Date.now().toString(),
+                    name: file.name,
+                    type: file.type,
+                    size: file.size,
+                    data: e.target.result,
+                    timestamp: new Date().toISOString()
+                };
+                attachedMedia.push(mediaItem);
+                updateMediaPreview();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function updateMediaPreview() {
+            const preview = document.getElementById('mediaPreview');
+            preview.innerHTML = '';
+            attachedMedia.forEach(media => {
+                const mediaDiv = document.createElement('div');
+                mediaDiv.className = 'media-item';
+                let typeIcon = '📄';
+                if (media.type.startsWith('image')) typeIcon = '📸';
+                else if (media.type.startsWith('audio')) typeIcon = '🎤';
+                else if (media.type.startsWith('video')) typeIcon = '🎥';
+                const sizeMB = (media.size / (1024 * 1024)).toFixed(2);
+                mediaDiv.innerHTML = `
+                    <div class="media-info">${typeIcon} ${media.name} (${sizeMB} MB)</div>
+                    <button class="media-remove" data-id="${media.id}" aria-label="Eliminar ${media.name}">🗑️</button>
+                `;
+                preview.appendChild(mediaDiv);
+            });
+            document.querySelectorAll('.media-remove').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const id = this.getAttribute('data-id');
+                    attachedMedia = attachedMedia.filter(media => media.id !== id);
+                    updateMediaPreview();
+                });
+            });
+        }
+
+        async function generateHash(data) {
+            const dataStr = JSON.stringify(data, Object.keys(data).sort());
+            const encoder = new TextEncoder();
+            const dataEncoded = encoder.encode(dataStr);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', dataEncoded);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        async function saveRegistryToDb(registryData) {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction(['registries'], 'readwrite');
+                const store = transaction.objectStore('registries');
+                const request = store.put(registryData);
+                request.onsuccess = () => resolve();
+                request.onerror = event => reject(event.target.error);
+            });
+        }
+
+        async function loadSavedRegistry() {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction(['registries'], 'readonly');
+                const store = transaction.objectStore('registries');
+                const request = store.getAll();
+                request.onsuccess = event => {
+                    const savedRegistry = event.target.result;
+                    savedRegistry.forEach(registryData => createRegistryMarker(registryData));
+                    resolve();
+                };
+                request.onerror = event => reject(event.target.error);
+            });
+        }
+
+        function createRegistryMarker(registryData) {
+            const { lat, lng, title, description, category, subtype, context, media, datetime, hash, community } = registryData;
+            const config = categoriesConfig[category];
+            const subtypeText = config?.subtypes?.[subtype] || subtype;
+            const contextText = contextLabels[context] || context;
+            const contextColor = contextColors[context] || '#2d5a27';
+            const markerIcon = L.divIcon({
+                className: 'registry-marker',
+                html: `<div style="background: ${config.color}; color: white; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: bold; box-shadow: 0 0 10px rgba(0,0,0,0.4); border: 2px solid white;">${config.icon}</div>`,
+                iconSize: [32, 32],
+                iconAnchor: [16, 16]
+            });
+            const now = new Date(datetime);
+            const timeString = now.toLocaleTimeString();
+            const dateString = now.toLocaleDateString();
+            let mediaButtons = '';
+            if (media && media.length > 0) {
+                mediaButtons = '<div class="popup-media">';
+                media.forEach(() => {
+                    let btnText = media.type.startsWith('image') ? '📸' : media.type.startsWith('audio') ? '🎤' : media.type.startsWith('video') ? '🎥' : '📄';
+                    mediaButtons += `<button class="popup-media-btn" onclick="showToast('Visualización de medios no implementada en demo.')">${btnText}</button>`;
+                });
+                mediaButtons += '</div>';
+            }
+            const hashDisplay = hash ? hash.substring(0, 12) + '...' : 'generando...';
+            const popupContent = `
+                <div class="custom-popup">
+                    <div class="popup-header">
+                        <div class="popup-title">${title}</div>
+                        <div class="popup-time">${timeString} - ${dateString}</div>
+                    </div>
+                    <div class="popup-context" style="background: ${contextColor}20; color: ${contextColor};">${contextText}</div>
+                    <div class="popup-category" style="background: ${config.color}20; color: ${config.color};">${subtypeText}</div>
+                    <div class="popup-description">${description}</div>
+                    ${mediaButtons}
+                    <div class="popup-hash">
+                        🔒 Hash: <span id="registryHash">${hashDisplay}</span>
+                        <button onclick="copyHash('${hash}')" style="margin-left:5px; font-size:0.7rem;" aria-label="Copiar hash">📋</button>
+                    </div>
+                    <div class="popup-actions">
+                        <button class="popup-btn" style="background: ${config.color}; color: white;" onclick="editRegistry('${registryData.id}')">
+                            ✏️ Editar
+                        </button>
+                        <button class="popup-btn" style="background: #6c757d; color: white;" onclick="deleteRegistry('${registryData.id}')">
+                            🗑️ Eliminar
+                        </button>
+                    </div>
+                </div>
+            `;
+            const marker = L.marker([lat, lng], { icon: markerIcon }).bindPopup(popupContent);
+            marker.registryData = registryData;
+            allMarkers.addLayer(marker);
+        }
+
+        window.editRegistry = function(id) {
+            const transaction = db.transaction(['registries'], 'readonly');
+            const store = transaction.objectStore('registries');
+            const request = store.get(id);
+            request.onsuccess = () => {
+                const data = request.result;
+                if (!data) return showToast('Registro no encontrado.', 'error');
+                document.getElementById('communityPanel').classList.add('hidden');
+                document.getElementById('filtersPanel').classList.add('hidden');
+                document.getElementById('registryPanel').classList.remove('hidden');
+                document.querySelector('.categories-grid').classList.add('hidden');
+                document.getElementById('registryForm').classList.remove('hidden');
+                document.getElementById('registryTitle').value = data.title;
+                document.getElementById('registryDescription').value = data.description;
+                document.getElementById('registryContext').value = data.context;
+                document.getElementById('registryCategory').value = data.category;
+                document.getElementById('registrySubtype').value = data.subtype;
+                document.getElementById('registryLat').value = data.lat;
+                document.getElementById('registryLng').value = data.lng;
+                document.getElementById('registryDateTime').value = data.datetime;
+                document.getElementById('registryCommunity').value = data.community || 'todas';
+                attachedMedia = data.media || [];
+                updateMediaPreview();
+                activeCommunity = data.community || 'todas';
+                document.getElementById('registryForm').dataset.editId = id;
+                isRegistering = false;
+            };
+        };
+
+        document.getElementById('registryForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const lat = parseFloat(document.getElementById('registryLat').value);
+            const lng = parseFloat(document.getElementById('registryLng').value);
+            if (isNaN(lat) || isNaN(lng)) {
+                showToast('⚠️ Primero haz clic en el mapa.', 'error');
+                return;
+            }
+            const registryData = {
+                id: this.dataset.editId || Date.now().toString(),
+                title: document.getElementById('registryTitle').value.trim(),
+                description: document.getElementById('registryDescription').value.trim(),
+                context: document.getElementById('registryContext').value,
+                subtype: document.getElementById('registrySubtype').value,
+                category: document.getElementById('registryCategory').value,
+                lat,
+                lng,
+                datetime: document.getElementById('registryDateTime').value,
+                media: attachedMedia,
+                community: activeCommunity,
+                createdAt: this.dataset.editId ? undefined : new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+            };
+            if (!registryData.title || !registryData.description || !registryData.context || !registryData.subtype || !registryData.category) {
+                showToast('⚠️ Completa todos los campos obligatorios.', 'error');
+                return;
+            }
+            const hash = await generateHash(registryData);
+            registryData.hash = hash;
+            await saveRegistryToDb(registryData);
+            allMarkers.eachLayer(marker => {
+                if (marker.registryData.id === registryData.id) {
+                    allMarkers.removeLayer(marker);
+                }
+            });
+            createRegistryMarker(registryData);
+            delete this.dataset.editId;
+            hideRegistryForm();
+            showToast('✅ Registro guardado con huella única.', 'success');
+        });
+
+        function setupFilterEvents() {
+            document.getElementById('filterCategory').addEventListener('change', function() {
+                populateSubtypes(this.value, 'filterSubtype');
+            });
+            document.getElementById('applyFilters').addEventListener('click', applyFilters);
+            document.getElementById('clearFilters').addEventListener('click', clearFilters);
+            populateSubtypes(null, 'filterSubtype');
+        }
+
+        function applyFilters() {
+            const category = document.getElementById('filterCategory').value;
+            const subtype = document.getElementById('filterSubtype').value;
+            const context = document.getElementById('filterContext').value;
+            const dateFrom = document.getElementById('filterDateFrom').value;
+            const dateTo = document.getElementById('filterDateTo').value;
+            allMarkers.eachLayer(marker => {
+                const data = marker.registryData;
+                let visible = true;
+                if (activeCommunity !== 'todas' && data.community !== activeCommunity) visible = false;
+                if (category && data.category !== category) visible = false;
+                if (subtype && data.subtype !== subtype) visible = false;
+                if (context && data.context !== context) visible = false;
+                if (dateFrom || dateTo) {
+                    const regDate = new Date(data.datetime).toISOString().split('T')[0];
+                    if (dateFrom && regDate < dateFrom) visible = false;
+                    if (dateTo && regDate > dateTo) visible = false;
+                }
+                marker.getElement().style.display = visible ? 'block' : 'none';
+            });
+        }
+
+        function clearFilters() {
+            document.getElementById('filterCategory').value = '';
+            document.getElementById('filterSubtype').value = '';
+            document.getElementById('filterContext').value = '';
+            document.getElementById('filterDateFrom').value = '';
+            document.getElementById('filterDateTo').value = '';
+            populateSubtypes(null, 'filterSubtype');
+            applyFilters();
+        }
+
+        window.copyHash = function(hash) {
+            if (!hash || hash === 'no-hash') {
+                showToast('Este registro no tiene hash verificable.', 'error');
+                return;
+            }
+            navigator.clipboard.writeText(hash).then(() => {
+                showToast('✅ Hash copiado.', 'success');
+            }).catch(() => showToast('Error al copiar.', 'error'));
+        };
+
+        window.deleteRegistry = function(id) {
+            if (confirm('¿Eliminar este registro? Solo se borrará de tu dispositivo.')) {
+                const transaction = db.transaction(['registries'], 'readwrite');
+                const store = transaction.objectStore('registries');
+                store.delete(id).onsuccess = () => {
+                    allMarkers.eachLayer(marker => {
+                        if (marker.registryData.id === id) {
+                            allMarkers.removeLayer(marker);
+                        }
+                    });
+                    showToast('Registro eliminado.', 'success');
+                };
+            }
+        };
+
+        document.querySelectorAll('.category-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                selectedCategory = this.getAttribute('data-category');
+                document.getElementById('registryCategory').value = selectedCategory;
+                populateSubtypes(selectedCategory, 'registrySubtype');
+                showRegistryForm();
+                showToast(`Seleccionaste: ${this.textContent}. Haz clic en el mapa.`, 'info');
+            });
+        });
+
+        function setupCommunityEvents() {
+            document.getElementById('createCommunityBtn').addEventListener('click', async () => {
+                const name = prompt('Nombre de la nueva comunidad:');
+                if (name) {
+                    await createCommunity(name);
+                    loadCommunities();
+                    showToast('Comunidad creada exitosamente.', 'success');
+                }
+            });
+        }
+
+        document.getElementById('exportBtn').addEventListener('click', async function() {
+            try {
+                const transaction = db.transaction(['registries'], 'readonly');
+                const store = transaction.objectStore('registries');
+                const request = store.getAll();
+                request.onsuccess = event => {
+                    const data = event.target.result;
+                    if (data.length === 0) return showToast('No hay datos.', 'error');
+                    const exportObj = {
+                        version: '3.0',
+                        exportedAt: new Date().toISOString(),
+                        registries: data
+                    };
+                    const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `terramemoria_${new Date().toISOString().slice(0,10)}.json`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                };
+            } catch (err) {
+                console.error(err);
+                showToast('Error al exportar.', 'error');
+            }
+        });
+
+        document.getElementById('importBtn').addEventListener('click', function() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            input.onchange = e => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = async ev => {
+                    try {
+                        const obj = JSON.parse(ev.target.result);
+                        if (!obj.registries || !Array.isArray(obj.registries)) {
+                            showToast('Formato inválido.', 'error');
+                            return;
+                        }
+                        const tx = db.transaction(['registries'], 'readwrite');
+                        const store = tx.objectStore('registries');
+                        for (const r of obj.registries) {
+                            await new Promise((res, rej) => {
+                                const req = store.put(r);
+                                req.onsuccess = res;
+                                req.onerror = rej;
+                            });
+                        }
+                        showToast('Importado con éxito. Recargando...', 'success');
+                        setTimeout(() => location.reload(), 1000);
+                    } catch (err) {
+                        console.error(err);
+                        showToast('Error al importar.', 'error');
+                    }
+                };
+                reader.readAsText(file);
+            };
+            input.click();
+        });
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await initDb();
+            initMap();
+            setupMediaHandlers();
+            loadSavedRegistry();
+            setupPanelControls();
+            setupFilterEvents();
+            setupCommunityEvents();
+            loadCommunities();
+            const now = new Date();
+            document.getElementById('registryDateTime').value = now.toISOString().slice(0, 16);
+            if (!navigator.onLine) showSyncStatus();
+            window.addEventListener('online', () => {
+                hideSyncStatus();
+            });
+        });
+    </script>
+</body>
+</html>
